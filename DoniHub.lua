@@ -8,6 +8,7 @@ Config = {
     HopWhenIdle = false,
     FpsBoost = true,
     FpsCap = 60,
+  RemoveSFX = true,
     BlockAcc = true,
     BlackScreen = false,
   ["Buy Haki"] = {
@@ -44,68 +45,38 @@ local gethui = gethui or function()
   return LocalPlayer:FindFirstChild("PlayerGui")
 end
 
--- ===== DONI HUB UI helpers (glass + LED border) =====
-local DoniUI = {}
-
-function DoniUI.Led(target, thickness, speed)
-  local RunService = game:GetService("RunService")
-  local stroke = Instance.new("UIStroke")
-  stroke.Name = "DoniLed"
-  stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+-- DONI HUB: LED chạy quanh viền
+function DoniAddLed(target, radiusStroke, thickness)
+  local stroke = radiusStroke or Instance.new("UIStroke")
+  stroke.Name = stroke.Name == "UIStroke" and "DoniLed" or stroke.Name
   stroke.Color = Color3.new(1, 1, 1)
   stroke.Thickness = thickness or 2
+  stroke.Transparency = 0
+  stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
   local gradient = Instance.new("UIGradient")
   gradient.Color = ColorSequence.new({
     ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 229, 255)),
-    ColorSequenceKeypoint.new(0.25, Color3.fromRGB(96, 130, 255)),
     ColorSequenceKeypoint.new(0.5, Color3.fromRGB(190, 90, 255)),
-    ColorSequenceKeypoint.new(0.75, Color3.fromRGB(255, 80, 190)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 229, 255))
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 80, 180))
   })
   gradient.Transparency = NumberSequence.new({
     NumberSequenceKeypoint.new(0, 0),
-    NumberSequenceKeypoint.new(0.2, 0.15),
-    NumberSequenceKeypoint.new(0.45, 0.85),
-    NumberSequenceKeypoint.new(0.55, 0.85),
-    NumberSequenceKeypoint.new(0.8, 0.15),
+    NumberSequenceKeypoint.new(0.25, 0.8),
+    NumberSequenceKeypoint.new(0.5, 0),
+    NumberSequenceKeypoint.new(0.75, 0.8),
     NumberSequenceKeypoint.new(1, 0)
   })
   gradient.Parent = stroke
   stroke.Parent = target
-
   local connection
-  connection = RunService.Heartbeat:Connect(function()
-    if not stroke.Parent or not target.Parent then
+  connection = game:GetService("RunService").Heartbeat:Connect(function()
+    if not target.Parent or not stroke.Parent then
       connection:Disconnect()
       return
     end
-    gradient.Rotation = (os.clock() * (speed or 130)) % 360
+    gradient.Rotation = (os.clock() * 140) % 360
   end)
   return stroke
-end
-
-function DoniUI.Button(button)
-  local TweenService = game:GetService("TweenService")
-  local scale = Instance.new("UIScale")
-  scale.Parent = button
-  local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-  local function to(value)
-    TweenService:Create(scale, info, {Scale = value}):Play()
-  end
-  button.MouseEnter:Connect(function() to(1.1) end)
-  button.MouseLeave:Connect(function() to(1) end)
-  button.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-      to(0.88)
-    end
-  end)
-  button.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-      to(1.1)
-    elseif input.UserInputType == Enum.UserInputType.Touch then
-      to(1)
-    end
-  end)
 end
 
 local bananaScriptRoute = getgenv().__BANANA_SCRIPT_ROUTE
@@ -145,7 +116,7 @@ if true then
             end
           end
 
-          local chuoiHubWhitelistLoader = playerGui:FindFirstChild("ChuoiHubWhitelistLoader")
+          local chuoiHubWhitelistLoader = playerGui:FindFirstChild("DoniHubWhitelistLoader")
 
           if chuoiHubWhitelistLoader then
             chuoiHubWhitelistLoader:Destroy()
@@ -162,8 +133,8 @@ if true then
             return instance
           end
 
-          local ScreenGui = createInstance("ScreenGui", {Name = "ChuoiHubWhitelistLoader", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 1000000, ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, playerGui)
-          local Frame = createInstance("Frame", {Name = "Backdrop", Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(4, 6, 13), BackgroundTransparency = 0.4, BorderSizePixel = 0, Active = true}, ScreenGui)
+          local ScreenGui = createInstance("ScreenGui", {Name = "DoniHubWhitelistLoader", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 1000000, ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, playerGui)
+          local Frame = createInstance("Frame", {Name = "Backdrop", Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(4, 6, 13), BackgroundTransparency = 0.2, BorderSizePixel = 0, Active = true}, ScreenGui)
           createInstance("UIGradient", {
             Color = ColorSequence.new({
               ColorSequenceKeypoint.new(0, Color3.fromRGB(6, 9, 20)),
@@ -172,9 +143,9 @@ if true then
             }),
             Rotation = 125
           }, Frame)
-          local Frame2 = createInstance("Frame", {Name = "LoaderCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 18), Size = UDim2.new(0, 530, 0, 350), BackgroundColor3 = Color3.fromRGB(20, 28, 48), BackgroundTransparency = 0.22, BorderSizePixel = 0, ClipsDescendants = true}, Frame)
+          local Frame2 = createInstance("Frame", {Name = "LoaderCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 18), Size = UDim2.new(0, 530, 0, 350), BackgroundColor3 = Color3.fromRGB(20, 26, 48), BackgroundTransparency = 0.22, BorderSizePixel = 0, ClipsDescendants = true}, Frame)
           createInstance("UICorner", {CornerRadius = UDim.new(0, 22)}, Frame2)
-          DoniUI.Led(Frame2, 2.5)
+          DoniAddLed(Frame2, nil, 2)
           createInstance("UIGradient", {
             Color = ColorSequence.new({
               ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 23, 37)),
@@ -207,7 +178,7 @@ if true then
             viewportSizeConnection = currentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateViewportScale)
           end
 
-          local Frame3 = createInstance("Frame", {Name = "BrandMark", Position = UDim2.new(0, 27, 0, 24), Size = UDim2.new(0, 42, 0, 42), BackgroundColor3 = Color3.fromRGB(255, 188, 67), BorderSizePixel = 0}, Frame2)
+          local Frame3 = createInstance("Frame", {Name = "BrandMark", Position = UDim2.new(0, 27, 0, 24), Size = UDim2.new(0, 42, 0, 42), BackgroundColor3 = Color3.fromRGB(120, 220, 255), BorderSizePixel = 0}, Frame2)
           createInstance("UICorner", {CornerRadius = UDim.new(0, 13)}, Frame3)
           createInstance("UIGradient", {Color = ColorSequence.new(Color3.fromRGB(0, 229, 255), Color3.fromRGB(190, 90, 255)), Rotation = 135}, Frame3)
           createInstance("TextLabel", {Name = "Letter", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "D", TextColor3 = Color3.fromRGB(29, 20, 12), Font = Enum.Font.GothamBold, TextSize = 21}, Frame3)
@@ -217,22 +188,20 @@ if true then
           createInstance("UICorner", {CornerRadius = UDim.new(1, 0)}, Frame4)
           createInstance("UIStroke", {Color = Color3.fromRGB(101, 224, 168), Transparency = 0.6}, Frame4)
           createInstance("TextLabel", {Name = "BadgeText", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "PROTECTED", TextColor3 = Color3.fromRGB(120, 231, 181), Font = Enum.Font.GothamBold, TextSize = 9}, Frame4)
-          local TextButton = createInstance("TextButton", {Name = "CloseButton", Position = UDim2.new(1, -44, 0, 28), Size = UDim2.new(0, 32, 0, 32), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.86, BorderSizePixel = 0, AutoButtonColor = false, Text = "×", TextColor3 = Color3.fromRGB(171, 176, 194), Font = Enum.Font.GothamMedium, TextSize = 19}, Frame2)
+          local TextButton = createInstance("TextButton", {Name = "CloseButton", Position = UDim2.new(1, -46, 0, 25), Size = UDim2.new(0, 36, 0, 36), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.94, BorderSizePixel = 0, AutoButtonColor = false, Text = "×", TextColor3 = Color3.fromRGB(171, 176, 194), Font = Enum.Font.GothamMedium, TextSize = 19}, Frame2)
           createInstance("UICorner", {CornerRadius = UDim.new(1, 0)}, TextButton)
-          createInstance("UIStroke", {Color = Color3.new(1, 1, 1), Transparency = 0.65, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, TextButton)
-          DoniUI.Button(TextButton)
           createInstance("Frame", {Name = "Divider", Position = UDim2.new(0, 27, 0, 82), Size = UDim2.new(1, -54, 0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.91, BorderSizePixel = 0}, Frame2)
           local TextLabel = createInstance("TextLabel", {Name = "CurrentStatus", Position = UDim2.new(0, 27, 0, 98), Size = UDim2.new(1, -120, 0, 25), BackgroundTransparency = 1, Text = "Connecting to whitelist server...", TextColor3 = Color3.fromRGB(237, 239, 247), Font = Enum.Font.GothamSemibold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd}, Frame2)
-          local TextLabel2 = createInstance("TextLabel", {Name = "ProgressPercent", Position = UDim2.new(1, -85, 0, 98), Size = UDim2.new(0, 58, 0, 25), BackgroundTransparency = 1, Text = "0%", TextColor3 = Color3.fromRGB(0, 229, 255), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right}, Frame2)
+          local TextLabel2 = createInstance("TextLabel", {Name = "ProgressPercent", Position = UDim2.new(1, -85, 0, 98), Size = UDim2.new(0, 58, 0, 25), BackgroundTransparency = 1, Text = "0%", TextColor3 = Color3.fromRGB(255, 199, 95), Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right}, Frame2)
           local Frame5 = createInstance("Frame", {Name = "ProgressTrack", Position = UDim2.new(0, 27, 0, 131), Size = UDim2.new(1, -54, 0, 7), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.91, BorderSizePixel = 0, ClipsDescendants = true}, Frame2)
           createInstance("UICorner", {CornerRadius = UDim.new(1, 0)}, Frame5)
-          local Frame6 = createInstance("Frame", {Name = "ProgressFill", Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0}, Frame5)
+          local Frame6 = createInstance("Frame", {Name = "ProgressFill", Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(255, 185, 64), BorderSizePixel = 0}, Frame5)
           createInstance("UICorner", {CornerRadius = UDim.new(1, 0)}, Frame6)
           createInstance("UIGradient", {
             Color = ColorSequence.new({
               ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 229, 255)),
-              ColorSequenceKeypoint.new(0.55, Color3.fromRGB(96, 130, 255)),
-              ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 80, 190))
+              ColorSequenceKeypoint.new(0.55, Color3.fromRGB(190, 90, 255)),
+              ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 80, 180))
             })
           }, Frame6)
           local Frame7 = createInstance("Frame", {Name = "ActivityCard", Position = UDim2.new(0, 27, 0, 157), Size = UDim2.new(1, -54, 0, 145), BackgroundColor3 = Color3.fromRGB(5, 8, 16), BackgroundTransparency = 0.28, BorderSizePixel = 0, ClipsDescendants = true}, Frame2)
@@ -371,6 +340,13 @@ if true then
               end
             end)
           end
+
+          TextButton.MouseEnter:Connect(function()
+            TweenService:Create(TextButton, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(255, 80, 110), BackgroundTransparency = 0.25, TextColor3 = Color3.new(1, 1, 1)}):Play()
+          end)
+          TextButton.MouseLeave:Connect(function()
+            TweenService:Create(TextButton, TweenInfo.new(0.15), {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.94, TextColor3 = Color3.fromRGB(171, 176, 194)}):Play()
+          end)
 
           TextButton.MouseButton1Click:Connect(function()
             destroyLoaderUI(0)
@@ -523,7 +499,26 @@ if true then
       local configSettings = Config
 
       if not configSettings then
-        configSettings = {Team = "Pirates", FastTween = true, AutoHop = true, HopWhenIdle = true, FpsBoost = true, FpsCap = 25, BlockAcc = false, BlackScreen = false, ["Buy Haki"] = {Skyjump = true, Buso = true, Soru = true, Observation = true}, CursedDualKatana = false, SoulGuitar = false, FarmBoneForx2EXP = false, WebhookEnabled = false, WebhookUrl = "", WebhookIntervalMinutes = 5}
+        configSettings = {Team = "Pirates", FastTween = true, AutoHop = true, HopWhenIdle = true, FpsBoost = true, FpsCap = 25, RemoveSFX = true, BlockAcc = false, BlackScreen = false, ["Buy Haki"] = {Skyjump = true, Buso = true, Soru = true, Observation = true}, CursedDualKatana = false, SoulGuitar = false, FarmBoneForx2EXP = false, WebhookEnabled = false, WebhookUrl = "", WebhookIntervalMinutes = 5}
+      end
+      do
+        if not configSettings.RemoveSFX then return end
+        local function destroyIfNeeded(instance)
+          if instance:IsA("Sound") then
+            task.defer(function()
+              if instance and instance.Parent then
+                instance:Destroy()
+              end
+            end)
+          end
+        end
+
+        workspace.DescendantAdded:Connect(destroyIfNeeded)
+
+        for _, descendant in workspace:GetDescendants() do
+          destroyIfNeeded(descendant)
+        end
+
       end
 
       while true do
@@ -613,6 +608,7 @@ if true then
           if waterWalk:IsA("BasePart") then
             part = waterWalk
           elseif waterWalk then
+            waterWalk:Destroy()
             part = Instance.new("Part")
           else
             part = Instance.new("Part")
@@ -905,7 +901,7 @@ if true then
             local currentCamera = Workspace.CurrentCamera or Workspace:FindFirstChildOfClass("Camera")
             local flag5 = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
             local HUD_ICONS = {Target = "rbxassetid://10734977012", Shield = "rbxassetid://10734951847", Cpu = "rbxassetid://10709813383", Crown = "rbxassetid://10709818626", Coins = "rbxassetid://10709811110", Gem = "rbxassetid://10723396000", Swords = "rbxassetid://10734975692", ChevronDown = "rbxassetid://10709790948", Minus = "rbxassetid://10734896206"}
-            local HUD_THEME = {IslandBg = Color3.fromRGB(18, 26, 46), DashboardBg = Color3.fromRGB(16, 24, 44), DeckBg = Color3.fromRGB(60, 78, 120), CardGlow = Color3.fromRGB(110, 135, 190), BorderGlass = Color3.fromRGB(190, 210, 255), ChampagneGold = Color3.fromRGB(255, 215, 64), GoldDark = Color3.fromRGB(218, 155, 0), EmeraldMint = Color3.fromRGB(52, 211, 153), AmberGold = Color3.fromRGB(251, 191, 36), VividPurple = Color3.fromRGB(168, 85, 247), CrystalCyan = Color3.fromRGB(56, 189, 248), TextPure = Color3.new(1, 1, 1), TextSub = Color3.fromRGB(226, 232, 240), TextDim = Color3.fromRGB(148, 163, 184), ErrorRed = Color3.fromRGB(244, 63, 94), FontTitle = Enum.Font.GothamBold, FontBody = Enum.Font.GothamMedium, FontNumbers = Enum.Font.GothamBold, SpringExpand = TweenInfo.new(0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out), SpringCollapse = TweenInfo.new(0.44, Enum.EasingStyle.Back, Enum.EasingDirection.In), SpringBouncy = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), Quick = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)}
+            local HUD_THEME = {IslandBg = Color3.fromRGB(14, 18, 36), DashboardBg = Color3.fromRGB(14, 18, 36), DeckBg = Color3.fromRGB(170, 190, 240), CardGlow = Color3.fromRGB(255, 255, 255), BorderGlass = Color3.fromRGB(150, 170, 220), ChampagneGold = Color3.fromRGB(125, 230, 255), GoldDark = Color3.fromRGB(190, 90, 255), EmeraldMint = Color3.fromRGB(52, 211, 153), AmberGold = Color3.fromRGB(251, 191, 36), VividPurple = Color3.fromRGB(168, 85, 247), CrystalCyan = Color3.fromRGB(56, 189, 248), TextPure = Color3.new(1, 1, 1), TextSub = Color3.fromRGB(226, 232, 240), TextDim = Color3.fromRGB(148, 163, 184), ErrorRed = Color3.fromRGB(244, 63, 94), FontTitle = Enum.Font.GothamBold, FontBody = Enum.Font.GothamMedium, FontNumbers = Enum.Font.GothamBold, SpringExpand = TweenInfo.new(0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out), SpringCollapse = TweenInfo.new(0.44, Enum.EasingStyle.Back, Enum.EasingDirection.In), SpringBouncy = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), Quick = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)}
             local state = {IsOpen = false, ActiveTweens = setmetatable({}, {__mode = "k"}), Labels = {}, CurrentIslandTask = "", IslandTransitionId = 0, LastIslandTransitionAt = 0}
             local hudElements = {Instances = {}}
 
@@ -983,11 +979,11 @@ if true then
             local n4, n5
 
             if flag5 then
-              n4 = 280
-              n5 = 35
+              n4 = 290
+              n5 = 42
             else
-              n4 = 310
-              n5 = 38
+              n4 = 320
+              n5 = 44
             end
 
             local udim2 = UDim2.fromOffset(n4, n5)
@@ -996,31 +992,30 @@ if true then
             tbl9.Position = UDim2.new(0.5, 0, 0, n6)
             tbl9.Size = udim2
             tbl9.BackgroundColor3 = HUD_THEME.IslandBg
-            tbl9.BackgroundTransparency = 0.25
+            tbl9.BackgroundTransparency = 0.28
             tbl9.Text = ""
             tbl9.AutoButtonColor = false
             tbl9.ClipsDescendants = false
             tbl9.ZIndex = 80
             tbl9[1] = createUIElement("UICorner", {CornerRadius = UDim.new(1, 0)})
             local TextButton = createUIElement("TextButton", tbl9)
-            DoniUI.Led(TextButton, 2)
-            local UIGradient = createUIElement("UIGradient", {Parent = TextButton, Rotation = 45, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 165, 210))})
+            local UIGradient = DoniAddLed(TextButton, nil, 2):FindFirstChildOfClass("UIGradient")
             local Frame = createUIElement("Frame", {Parent = TextButton, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.new(0, 9, 0, 9), BackgroundColor3 = HUD_THEME.EmeraldMint, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 79, (createUIElement("UICorner", {CornerRadius = UDim.new(1, 0)}))})
             local Frame2 = createUIElement("Frame", {Parent = TextButton, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.new(0, 9, 0, 9), BackgroundColor3 = HUD_THEME.EmeraldMint, BorderSizePixel = 0, ZIndex = 81, (createUIElement("UICorner", {CornerRadius = UDim.new(1, 0)}))})
-            local tbl12 = {Parent = TextButton, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 28, 0.5, 0), Size = UDim2.new(0, 74, 0, 22), BackgroundTransparency = 1, Font = HUD_THEME.FontTitle, Text = "DONI HUB", TextColor3 = HUD_THEME.CrystalCyan}
+            local tbl12 = {Parent = TextButton, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 28, 0.5, 0), Size = UDim2.new(0, 74, 0, 22), BackgroundTransparency = 1, Font = HUD_THEME.FontTitle, Text = "DONI HUB", TextColor3 = HUD_THEME.ChampagneGold}
             local textSize = (flag5 and 12) or 13
             tbl12.TextSize = textSize
             tbl12.TextXAlignment = Enum.TextXAlignment.Left
             tbl12.ZIndex = 81
             createUIElement("TextLabel", tbl12)
-            local tbl13 = {Name = "CompactTaskLabel", Parent = createUIElement("Frame", {Parent = TextButton, Position = UDim2.new(0, 110, 0, 0), Size = UDim2.new(1, -138, 1, 0), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 81}), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Font = HUD_THEME.FontBody, Text = "LevelFarm • Active", TextColor3 = HUD_THEME.TextPure}
+            local tbl13 = {Name = "CompactTaskLabel", Parent = createUIElement("Frame", {Parent = TextButton, Position = UDim2.new(0, 108, 0, 0), Size = UDim2.new(1, -136, 1, 0), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 81}), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Font = HUD_THEME.FontBody, Text = "LevelFarm • Active", TextColor3 = HUD_THEME.TextPure}
             local textSize2 = (flag5 and 11.5) or 12.5
             tbl13.TextSize = textSize2
             tbl13.TextTruncate = Enum.TextTruncate.AtEnd
             tbl13.TextXAlignment = Enum.TextXAlignment.Left
             tbl13.ZIndex = 82
             local TextLabel = createUIElement("TextLabel", tbl13)
-            local ImageLabel = createUIElement("ImageLabel", {Parent = TextButton, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0, 14, 0, 14), BackgroundTransparency = 1, Image = HUD_ICONS.ChevronDown, ImageColor3 = HUD_THEME.CrystalCyan, Rotation = 0, ZIndex = 82})
+            local ImageLabel = createUIElement("ImageLabel", {Parent = TextButton, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0, 14, 0, 14), BackgroundTransparency = 1, Image = HUD_ICONS.ChevronDown, ImageColor3 = HUD_THEME.ChampagneGold, Rotation = 0, ZIndex = 82})
 
             local function playPillPulse(backgroundColor3)
               Frame.BackgroundColor3 = backgroundColor3 or Frame2.BackgroundColor3
@@ -1030,8 +1025,7 @@ if true then
             end
 
             local function rotatePillGradient()
-              UIGradient.Rotation = 45
-              tweenUI(UIGradient, {Rotation = 225}, TweenInfo.new(0.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out))
+              -- LED đã tự xoay liên tục
             end
 
             local function setIslandTask(arg2, backgroundColor3)
@@ -1050,7 +1044,6 @@ if true then
                   cancelUITween(TextButton)
                   cancelUITween(Frame2)
                   cancelUITween(Frame)
-                  cancelUITween(UIGradient)
                   TextLabel.Text = currentIslandTask
                   TextLabel.Position = UDim2.new(0, 0, 0.5, 0)
                   TextLabel.TextTransparency = 0
@@ -1144,7 +1137,7 @@ if true then
             end
 
             local UICorner = createUIElement("UICorner", {Parent = Frame3, CornerRadius = UDim.new(0, 24)})
-            DoniUI.Led(Frame3, 2.5)
+            DoniAddLed(Frame3, nil, 2.5)
             local tbl17 = {Parent = Frame3, Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.93, BorderSizePixel = 0, ZIndex = 50}
             local UICorner2 = createUIElement("UICorner", {CornerRadius = UDim.new(0, 24)})
             local tbl18 = {}
@@ -1167,7 +1160,7 @@ if true then
             tbl17[1] = UICorner2
             tbl17[2] = UIGradient2
             local Frame4 = createUIElement("Frame", tbl17)
-            local tbl21 = {Parent = Frame3, Position = UDim2.new(0, 1, 0, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50}
+            local tbl21 = {Parent = Frame3, Position = UDim2.new(0, 3, 0, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50}
             local UICorner3 = createUIElement("UICorner", {CornerRadius = UDim.new(0, 23)})
             local tbl22 = {Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 0.78}
             local tbl23 = {}
@@ -1184,15 +1177,15 @@ if true then
             tbl21[1] = UICorner3
             tbl21[2] = UIStroke
             local Frame5 = createUIElement("Frame", tbl21)
-            local tbl25 = {Parent = Frame3, Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = HUD_THEME.DeckBg, BackgroundTransparency = 0.5, ZIndex = 52}
+            local tbl25 = {Parent = Frame3, Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = HUD_THEME.DeckBg, BackgroundTransparency = 0.9, ZIndex = 52}
             local UICorner4 = createUIElement("UICorner", {CornerRadius = UDim.new(0, 24)})
             local deckBg = HUD_THEME.DeckBg
             local UIGradient3 = createUIElement("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, HUD_THEME.CardGlow), ColorSequenceKeypoint.new(1, deckBg)}), Rotation = 90})
             tbl25[1] = UICorner4
             tbl25[2] = UIGradient3
             local Frame6 = createUIElement("Frame", tbl25)
-            createUIElement("TextLabel", {Parent = Frame6, Position = UDim2.new(0, 18, 0, 0), Size = UDim2.new(0, 190, 1, 0), BackgroundTransparency = 1, Font = HUD_THEME.FontTitle, Text = "DONI HUB", TextColor3 = HUD_THEME.TextPure, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
-            local tbl26 = {Parent = Frame6, Position = UDim2.new(0, 138, 0.5, -11), Size = UDim2.new(0, 80, 0, 22), BackgroundColor3 = Color3.fromRGB(16, 38, 28), BackgroundTransparency = 0.3, ZIndex = 53}
+            createUIElement("TextLabel", {Parent = Frame6, Position = UDim2.new(0, 18, 0, 0), Size = UDim2.new(0, 190, 1, 0), BackgroundTransparency = 1, Font = HUD_THEME.FontTitle, Text = "DONI HUB", TextColor3 = HUD_THEME.ChampagneGold, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            local tbl26 = {Parent = Frame6, Position = UDim2.new(0, 130, 0.5, -11), Size = UDim2.new(0, 80, 0, 22), BackgroundColor3 = Color3.fromRGB(16, 38, 28), BackgroundTransparency = 0.3, ZIndex = 53}
             local UICorner5 = createUIElement("UICorner", {CornerRadius = UDim.new(1, 0)})
             local UIStroke2 = createUIElement("UIStroke", {Color = HUD_THEME.EmeraldMint, Thickness = 1, Transparency = 0.4})
             local Frame7 = createUIElement("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), Size = UDim2.new(0, 6, 0, 6), BackgroundColor3 = HUD_THEME.EmeraldMint, BorderSizePixel = 0, ZIndex = 54, (createUIElement("UICorner", {CornerRadius = UDim.new(1, 0)}))})
@@ -1202,22 +1195,29 @@ if true then
             tbl26[3] = Frame7
             tbl26[4] = TextLabel2
             createUIElement("Frame", tbl26)
-            local tbl27 = {Parent = Frame6, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0, 34, 0, 34), BackgroundColor3 = HUD_THEME.DeckBg, BackgroundTransparency = 0.25, Text = "", AutoButtonColor = false, ZIndex = 54}
+            local tbl27 = {Parent = Frame6, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0, 84, 0, 34), BackgroundColor3 = HUD_THEME.DeckBg, BackgroundTransparency = 0.82, Text = "", AutoButtonColor = false, ZIndex = 54}
             local UICorner6 = createUIElement("UICorner", {CornerRadius = UDim.new(1, 0)})
-            local UIStroke3 = createUIElement("UIStroke", {Color = HUD_THEME.BorderGlass, Thickness = 1.2, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
-            local ImageLabel2 = createUIElement("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 16, 0, 16), BackgroundTransparency = 1, Image = HUD_ICONS.Minus, ImageColor3 = HUD_THEME.TextPure, ZIndex = 55})
+            local UIStroke3 = createUIElement("UIStroke", {Color = HUD_THEME.BorderGlass, Thickness = 1, Transparency = 0.4})
+            local ImageLabel2 = createUIElement("TextLabel", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Font = HUD_THEME.FontTitle, Text = "—  Hide", TextColor3 = HUD_THEME.TextPure, TextSize = 14, ZIndex = 55})
             tbl27[1] = UICorner6
             tbl27[2] = UIStroke3
             tbl27[3] = ImageLabel2
             local TextButton2 = createUIElement("TextButton", tbl27)
-            DoniUI.Button(TextButton2)
 
             TextButton2.MouseEnter:Connect(function()
-              tweenUI(TextButton2, {BackgroundColor3 = HUD_THEME.VividPurple}, HUD_THEME.Quick)
+              tweenUI(TextButton2, {BackgroundColor3 = HUD_THEME.GoldDark, BackgroundTransparency = 0.25}, HUD_THEME.Quick)
             end)
 
             TextButton2.MouseLeave:Connect(function()
-              tweenUI(TextButton2, {BackgroundColor3 = HUD_THEME.DeckBg}, HUD_THEME.Quick)
+              tweenUI(TextButton2, {BackgroundColor3 = HUD_THEME.DeckBg, BackgroundTransparency = 0.82}, HUD_THEME.Quick)
+            end)
+
+            TextButton2.MouseButton1Down:Connect(function()
+              tweenUI(TextButton2, {Size = UDim2.fromOffset(78, 30), BackgroundTransparency = 0.1}, HUD_THEME.Quick)
+            end)
+
+            TextButton2.MouseButton1Up:Connect(function()
+              tweenUI(TextButton2, {Size = UDim2.fromOffset(84, 34), BackgroundTransparency = 0.82}, HUD_THEME.Quick)
             end)
 
             local flag6 = false
@@ -1276,7 +1276,7 @@ if true then
             end)
 
             local function createDashboardCard(arg2, arg3, arg4, arg5)
-              local tbl28 = {Parent = arg2, Position = arg3, Size = arg4, BackgroundColor3 = HUD_THEME.DeckBg, BackgroundTransparency = 0.6, ZIndex = 52}
+              local tbl28 = {Parent = arg2, Position = arg3, Size = arg4, BackgroundColor3 = HUD_THEME.DeckBg, BackgroundTransparency = 0.88, ZIndex = 52}
               local UICorner7 = createUIElement("UICorner", {CornerRadius = UDim.new(0, 12)})
               local tbl29 = {Name = "Stroke", Color = Color3.new(1, 1, 1), Thickness = 1.1, Transparency = 0.4}
               local tbl30 = {}
@@ -1304,10 +1304,10 @@ if true then
             tbl28[1] = UICorner7
             tbl28[2] = UIStroke4
             createUIElement("ImageLabel", tbl28)
-            createUIElement("TextLabel", {Parent = v28, Position = UDim2.new(0, 38, 0, 0), Size = UDim2.new(0, 230, 1, 0), BackgroundTransparency = 1, TextTruncate = Enum.TextTruncate.AtEnd, Font = HUD_THEME.FontTitle, Text = tostring(localPlayer3.DisplayName) .. (" (@" .. (tostring(localPlayer3.Name) .. ")")), TextColor3 = HUD_THEME.TextPure, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
+            createUIElement("TextLabel", {Parent = v28, Position = UDim2.new(0, 38, 0, 0), Size = UDim2.new(0, 230, 1, 0), BackgroundTransparency = 1, Font = HUD_THEME.FontTitle, Text = tostring(localPlayer3.DisplayName) .. (" (@" .. (tostring(localPlayer3.Name) .. ")")), TextColor3 = HUD_THEME.TextPure, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 53})
             local TextLabel3 = createUIElement("TextLabel", {Parent = v28, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0, 270, 1, 0), BackgroundTransparency = 1, Font = HUD_THEME.FontBody, Text = "Uptime: 00:00:00", TextColor3 = HUD_THEME.ChampagneGold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 53})
             local v29 = createDashboardCard(Frame3, UDim2.new(0, 14, 0, 94), UDim2.new(0, 355, 0, 140), HUD_THEME.ChampagneGold)
-            local tbl29 = {Parent = v29, Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(0, 138, 0, 20), BackgroundColor3 = Color3.fromRGB(38, 32, 16), BackgroundTransparency = 0.3, ZIndex = 53}
+            local tbl29 = {Parent = v29, Position = UDim2.new(0, 12, 0, 10), Size = UDim2.new(0, 138, 0, 20), BackgroundColor3 = Color3.fromRGB(16, 40, 62), BackgroundTransparency = 0.3, ZIndex = 53}
             local UICorner8 = createUIElement("UICorner", {CornerRadius = UDim.new(1, 0)})
             local UIStroke5 = createUIElement("UIStroke", {Color = HUD_THEME.ChampagneGold, Thickness = 1, Transparency = 0.4})
             local ImageLabel3 = createUIElement("ImageLabel", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 12, 0, 12), BackgroundTransparency = 1, Image = HUD_ICONS.Target, ImageColor3 = HUD_THEME.ChampagneGold, ZIndex = 54})
@@ -1346,11 +1346,11 @@ if true then
 
             for _, v33 in ipairs({v29, v30, v31, v32}) do
               v33.MouseEnter:Connect(function()
-                tweenUI(v33, {BackgroundTransparency = 0.45}, HUD_THEME.Quick)
+                tweenUI(v33, {BackgroundTransparency = 0.82}, HUD_THEME.Quick)
               end)
 
               v33.MouseLeave:Connect(function()
-                tweenUI(v33, {BackgroundTransparency = 0.6}, HUD_THEME.Quick)
+                tweenUI(v33, {BackgroundTransparency = 0.88}, HUD_THEME.Quick)
               end)
             end
 
@@ -1835,6 +1835,13 @@ if true then
               runtimeUI = createDashboardUI({StartTime = now3, OldSessionTime = OldSessionTime})
               while not game.Players.LocalPlayer.Character do
                 task.wait(0.1)
+              end
+
+              if Config.DisableIslandLOD == true then
+                spawn(function()
+                  game:GetService("Players").LocalPlayer.PlayerScripts:WaitForChild("NewIslandLOD", 9999):Destroy()
+                  LocalPlayer.PlayerScripts:WaitForChild("IslandLOD", 9999):Destroy()
+                end)
               end
 
               StartTick = tick()
@@ -2323,6 +2330,48 @@ if true then
               task.spawn(function()
                 while task.wait(60) do
                   if not _G.Stop then
+                    pcall(function()
+                      local debris = workspace:FindFirstChild("Debris")
+
+                      if debris then
+                        for _, child in ipairs(debris:GetChildren()) do
+                          pcall(function()
+                            child:Destroy()
+                          end)
+                        end
+                      end
+
+                      local cutParts = workspace:FindFirstChild("CutParts")
+
+                      if cutParts then
+                        for _, child in ipairs(cutParts:GetChildren()) do
+                          pcall(function()
+                            child:Destroy()
+                          end)
+                        end
+                      end
+
+                      for _, child in ipairs(workspace:GetChildren()) do
+                        if child:IsA("ParticleEmitter") then
+                          pcall(function()
+                            child:Destroy()
+                          end)
+                        elseif child:IsA("Beam") then
+                          pcall(function()
+                            child:Destroy()
+                          end)
+                        elseif child:IsA("Trail") then
+                          pcall(function()
+                            child:Destroy()
+                          end)
+                        elseif child:IsA("Explosion") then
+                          pcall(function()
+                            child:Destroy()
+                          end)
+                        end
+                      end
+                    end)
+
                     if ScriptStorage then
                       if ScriptStorage.Tracebacks then
                         if #ScriptStorage.Tracebacks > 30 then
@@ -8387,6 +8436,19 @@ if true then
                       end
 
                       if currentEnemy.Name ~= "Core" then
+                        if ScriptStorage.PlayerData.Level > 100 and CombatController.MAX_ATTACK_DURATION_2 <= mobAttackDuration then
+                          if (enemyHumanoid.Health - enemyHumanoid.MaxHealth) == 0 then
+                            pcall(function() currentEnemy:Destroy() end)
+                            continue
+                          end
+                        end
+
+                        local failCount = currentEnemy:GetAttribute("FailureCount")
+                        if failCount and failCount > 5 then
+                          pcall(function() currentEnemy:Destroy() end)
+                          continue
+                        end
+
                         if CombatController.MAX_ATTACK_DURATION > mobStuckCounter or (enemyHumanoid.Health - enemyHumanoid.MaxHealth) ~= 0 then
                           local weaponType = (ScriptStorage.ForceToUseSword and "Sword") or "Melee"
                           FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call(weaponType)
@@ -15132,6 +15194,7 @@ if true then
                     end
 
                     Remotes.CommF_:InvokeServer("CakeScientist", "Check")
+                    ScriptStorage.Tools["Red Key"]:Destroy()
                     return
                   end
 
@@ -15153,6 +15216,10 @@ if true then
 
                           if libraryDoor then
                             local phoeyuDoor = libraryDoor:FindFirstChild("PhoeyuDoor")
+
+                            if phoeyuDoor then
+                              phoeyuDoor:Destroy()
+                            end
                           end
                         end
                       end
@@ -16276,6 +16343,7 @@ if true then
             TweenController.Create(workspace.Map.Turtle.Cursed.Breakable.CFrame)
             Remotes.CommF_:InvokeServer("CDKQuest", "OpenDoor")
             Remotes.CommF_:InvokeServer("CDKQuest", "OpenDoor", true)
+            workspace.Map.Turtle.Cursed.Breakable:Destroy()
             CdkProgess = nil
           end)
 
@@ -17426,10 +17494,10 @@ if true then
 
         if not ok then
           genv2.BananaCat = nil
-          warn("[DONI HUB Error]: " .. tostring(result))
+          warn("[Banana Cat Error]: " .. tostring(result))
           pcall(function()
             game:GetService("StarterGui"):SetCore("SendNotification", {
-              Title = "DONI HUB Error",
+              Title = "Banana Cat Error",
               Text = tostring(result):sub(1, 100),
               Duration = 10
             })
