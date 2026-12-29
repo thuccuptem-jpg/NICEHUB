@@ -5,7 +5,6 @@ end
 --chọn team hải quân
 game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetTeam", "Marines")
 --fast attck pịa
-loadstring(game:HttpGet("https://raw.githubusercontent.com/AnhDangNhoEm/TuanAnhIOS/refs/heads/main/koby"))()
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,8 +42,8 @@ local JobToolAbilities = ReplicatedStorage:WaitForChild("Modules"):WaitForChild(
 local GetWaterHeightAtLocation = require(ReplicatedStorage.Util.GetWaterHeightAtLocation)
 
 -- WEBHOOK
-local reportWebhookURL = "https://discord.com/api/webhooks/1392927446231289980/sHp7YIjDhxmGdDzLaZ0Y6EE50WfHa4AY-8qqyKAldi4jrxyn3SK_bIkONpQ_oP8TQceO"
-local ideasWebhookURL = "https://discord.com/api/webhooks/1392927446231289980/sHp7YIjDhxmGdDzLaZ0Y6EE50WfHa4AY-8qqyKAldi4jrxyn3SK_bIkONpQ_oP8TQceO"
+local reportWebhookURL = ""
+local ideasWebhookURL = ""
 -- EXPLOIT
 local executor = getexecutorname() or identifyexecutor()
 if executor then
